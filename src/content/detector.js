@@ -8,6 +8,7 @@
 // plus spillover continuation rows (often 2 cells: blank + instructor name only).
 // We must carry course context forward and still badge spillover rows.
 
+import { clearStaleBestHighlights } from './comparator.js';
 import { normalizeCourseKey } from '../core/courseKey.js';
 
 const PROCESSED_ATTR = 'data-rmp-seen';
@@ -321,6 +322,10 @@ function scanOnce(onFound) {
       });
     }
   }
+
+  // setData reuses rows after this scan's DOM mutations. Drop Best bars
+  // whose badge was wiped so the next class is not marked as the winner.
+  clearStaleBestHighlights();
 }
 
 /**

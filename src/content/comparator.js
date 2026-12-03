@@ -62,9 +62,36 @@ export function removeFromComparison(entry) {
   reevaluate(group);
 }
 
+/**
+ * WebTable.setData keeps the <tr> and setWidget() drops the badge host.
+ * A reused row is no longer the section we scored.
+ * @param {CompareEntry} entry
+ */
+function entryStillShowingBadge(entry) {
+  const row = entry?.rowElement;
+  if (!row || row.isConnected === false) return false;
+  const cell = entry.instructorCell;
+  if (!cell || cell.isConnected === false) return false;
+  return !!cell.querySelector?.('.rmp-badge-host');
+}
+
+function dropDeadEntries(group) {
+  const kept = [];
+  for (const entry of group.entries) {
+    if (entryStillShowingBadge(entry)) {
+      kept.push(entry);
+      continue;
+    }
+    if (entry.rowElement) clearBest(entry);
+    entry.group = undefined;
+  }
+  group.entries = kept;
+}
+
 function reevaluate(group) {
-  // Drop entries whose rows were removed by a GWT re-render.
-  group.entries = group.entries.filter((e) => e.rowElement && e.rowElement.isConnected);
+  // Drop rows UniTime reused or removed. isConnected alone is not enough:
+  // setData keeps the <tr>, and the next class inherits its inline highlight.
+  dropDeadEntries(group);
 
   const rated = group.entries.filter((e) => {
     if (e.blocked) return false;
@@ -89,10 +116,15 @@ function reevaluate(group) {
 
 function markBest(entry) {
   const row = entry.rowElement;
-  if (row && !row.classList.contains(ROW_HIGHLIGHT)) {
-    row.classList.add(ROW_HIGHLIGHT);
-    row.style.background = 'rgba(22, 163, 74, 0.10)';
-    row.style.boxShadow = 'inset 3px 0 0 0 #16a34a';
+  if (row) {
+    // GWT setStyleName replaces the class attribute on the next setData.
+    // The data flag is what we use to find the leftover inline highlight.
+    row.dataset.rmpBest = '1';
+    if (!row.classList.contains(ROW_HIGHLIGHT)) {
+      row.classList.add(ROW_HIGHLIGHT);
+      row.style.background = 'rgba(22, 163, 74, 0.10)';
+      row.style.boxShadow = 'inset 3px 0 0 0 #16a34a';
+    }
   }
 
   const cell = entry.instructorCell;
@@ -121,11 +153,35 @@ function markBest(entry) {
 
 function clearBest(entry) {
   const row = entry.rowElement;
-  if (row && row.classList.contains(ROW_HIGHLIGHT)) {
-    row.classList.remove(ROW_HIGHLIGHT);
-    row.style.background = '';
-    row.style.boxShadow = '';
+  if (row) {
+    const marked = row.dataset?.rmpBest === '1' || row.classList?.contains(ROW_HIGHLIGHT);
+    row.classList?.remove(ROW_HIGHLIGHT);
+    if (marked) {
+      row.style.background = '';
+      row.style.boxShadow = '';
+      delete row.dataset.rmpBest;
+    }
   }
-  const chip = entry.instructorCell?.querySelector(`.${CHIP_CLASS}`);
+  const chip = entry.instructorCell?.querySelector?.(`.${CHIP_CLASS}`);
   if (chip) chip.remove();
+}
+
+/**
+ * Clear Best markers that survived a schedule refresh.
+ * UniTime's WebTable.setData reuses <tr> nodes: setStyleName strips
+ * rmp-best-row, setWidget removes the badge, and the inline green bar stays
+ * on whichever class now occupies that row.
+ */
+export function clearStaleBestHighlights() {
+  for (const group of groups.values()) {
+    const before = group.entries.length;
+    dropDeadEntries(group);
+    if (group.entries.length !== before && group.entries.length > 0) reevaluate(group);
+  }
+
+  if (typeof document === 'undefined' || !document.querySelectorAll) return;
+  for (const row of document.querySelectorAll('tr[data-rmp-best="1"]')) {
+    if (row.querySelector?.('.rmp-badge-host')) continue;
+    clearBest({ rowElement: row, instructorCell: row });
+  }
 }
