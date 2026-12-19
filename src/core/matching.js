@@ -154,6 +154,13 @@ const DEPT_HINTS_BY_PREFIX = {
   BIOL: ['biology', 'biol'],
   ECON: ['economics', 'econ'],
   MGMT: ['management', 'mgmt'],
+  QM: ['quantitative', 'management'],
+  ACCT: ['accounting'],
+  FIN: ['finance'],
+  MKTG: ['marketing'],
+  MIS: ['management information', 'information systems'],
+  STRT: ['strategic management', 'strategy'],
+  SCOM: ['operations management', 'supply chain'],
   AD: ['design', 'art'],
 };
 

@@ -7,7 +7,7 @@
 
 import { RatingProvider } from './Provider.js';
 import { normalizeName } from '../matching.js';
-import { normalizeCourseKey } from '../courseKey.js';
+import { gradesLookupKeys } from '../courseKey.js';
 import { GRADES } from './gradesData.js';
 
 /**
@@ -83,10 +83,16 @@ export class GradesProvider extends RatingProvider {
    * @returns {Promise<import('./Provider.js').ProviderResult>}
    */
   async lookup(query) {
-    const courseKey = normalizeCourseKey(query.course);
-    if (!courseKey) return { source: 'grades', confidence: 0, status: 'no_match' };
+    const courseKeys = gradesLookupKeys(query.course);
+    if (!courseKeys.length) return { source: 'grades', confidence: 0, status: 'no_match' };
 
-    const byCourse = GRADES[courseKey];
+    let byCourse = null;
+    for (const key of courseKeys) {
+      if (GRADES[key]) {
+        byCourse = GRADES[key];
+        break;
+      }
+    }
     if (!byCourse) return { source: 'grades', confidence: 0, status: 'no_match' };
 
     const { last, isPlaceholder } = normalizeName(query.rawName);
