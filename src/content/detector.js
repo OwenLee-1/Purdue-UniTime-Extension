@@ -66,6 +66,8 @@ const SUBJECT_PREFIXES = new Set([
   'art',
   'arch',
   'ce',
+  'cem',
+  'cce',
   'ie',
   'mde',
   'nucl',

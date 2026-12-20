@@ -155,6 +155,9 @@ const DEPT_HINTS_BY_PREFIX = {
   ECON: ['economics', 'econ'],
   MGMT: ['management', 'mgmt'],
   AD: ['design', 'art'],
+  CE: ['civil', 'construction'],
+  CEM: ['construction', 'civil'],
+  CCE: ['civil', 'construction', 'cce'],
 };
 
 /**
