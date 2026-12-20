@@ -1,6 +1,7 @@
 // Match RateMyProfessors review "class" strings to a UniTime course key (e.g. MA 26100).
 
 import { normalizeCourseKey } from './courseKey.js';
+import { courseLookupKeys } from './cceCourseMap.js';
 import { summarizeReviewSentiment } from './compositeScore.js';
 
 /** @typedef {import('./providers/Provider.js').ReviewSnippet} ReviewSnippet */
@@ -40,7 +41,9 @@ const SUBJECT_ALIASES = {
   MKT: ['MKT', 'MKTG', 'MARKETING'],
   FIN: ['FIN', 'FINANCE'],
   IE: ['IE', 'INDE', 'INDUSTRIAL'],
-  CE: ['CE', 'CIVL', 'CIVIL'],
+  CE: ['CE', 'CCE', 'CEM', 'CIVL', 'CIVIL'],
+  CEM: ['CEM', 'CCE', 'CE', 'CONSTRUCTION'],
+  CCE: ['CCE', 'CE', 'CEM', 'CIVL', 'CIVIL', 'CONSTRUCTION'],
 };
 
 const MIN_COURSE_RMP_RATINGS = 3;
@@ -102,7 +105,7 @@ function subjectsCompatible(subjectCode, rmpSubject) {
  * @param {string} [courseKey]
  * @param {string} [rmpClass]
  */
-export function courseMatchesRmpClass(courseKey, rmpClass) {
+function courseKeyMatchesRmpClass(courseKey, rmpClass) {
   const key = normalizeCourseKey(courseKey);
   const m = key.match(/^([A-Z&]{2,})\s+(\d{3,5})/);
   if (!m || !rmpClass) return false;
@@ -117,6 +120,11 @@ export function courseMatchesRmpClass(courseKey, rmpClass) {
   if (!parsed.subjects.length) return numberHit;
 
   return parsed.subjects.some((s) => subjectsCompatible(subject, s));
+}
+
+export function courseMatchesRmpClass(courseKey, rmpClass) {
+  if (!rmpClass) return false;
+  return courseLookupKeys(courseKey).some((key) => courseKeyMatchesRmpClass(key, rmpClass));
 }
 
 /**
