@@ -49,6 +49,8 @@ const SUBJECT_PREFIXES = new Set([
   'biol',
   'stat',
   'mgmt',
+  'dsb',
+  'ibe',
   'mkt',
   'fin',
   'ad',

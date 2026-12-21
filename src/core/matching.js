@@ -154,6 +154,8 @@ const DEPT_HINTS_BY_PREFIX = {
   BIOL: ['biology', 'biol'],
   ECON: ['economics', 'econ'],
   MGMT: ['management', 'mgmt'],
+  DSB: ['management', 'mgmt', 'business'],
+  IBE: ['management', 'mgmt', 'business'],
   AD: ['design', 'art'],
 };
 

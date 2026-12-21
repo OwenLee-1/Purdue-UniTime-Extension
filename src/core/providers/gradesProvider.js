@@ -7,7 +7,7 @@
 
 import { RatingProvider } from './Provider.js';
 import { normalizeName } from '../matching.js';
-import { normalizeCourseKey } from '../courseKey.js';
+import { courseLookupKeys } from '../danielsCourseMap.js';
 import { GRADES } from './gradesData.js';
 
 /**
@@ -83,23 +83,33 @@ export class GradesProvider extends RatingProvider {
    * @returns {Promise<import('./Provider.js').ProviderResult>}
    */
   async lookup(query) {
-    const courseKey = normalizeCourseKey(query.course);
-    if (!courseKey) return { source: 'grades', confidence: 0, status: 'no_match' };
-
-    const byCourse = GRADES[courseKey];
-    if (!byCourse) return { source: 'grades', confidence: 0, status: 'no_match' };
+    const courseKeys = courseLookupKeys(query.course);
+    if (!courseKeys.length) return { source: 'grades', confidence: 0, status: 'no_match' };
 
     const { last, isPlaceholder } = normalizeName(query.rawName);
     if (isPlaceholder || !last) return { source: 'grades', confidence: 0, status: 'no_match' };
 
-    let rec = byCourse[last];
+    let rec = null;
     let confidence = 0.9;
 
+    for (const courseKey of courseKeys) {
+      const byCourse = GRADES[courseKey];
+      if (byCourse?.[last]) {
+        rec = byCourse[last];
+        break;
+      }
+    }
+
     if (!rec) {
-      const nearKey = pickNearLastName(last, byCourse);
-      if (nearKey) {
-        rec = byCourse[nearKey];
-        confidence = 0.8;
+      for (const courseKey of courseKeys) {
+        const byCourse = GRADES[courseKey];
+        if (!byCourse) continue;
+        const nearKey = pickNearLastName(last, byCourse);
+        if (nearKey) {
+          rec = byCourse[nearKey];
+          confidence = 0.8;
+          break;
+        }
       }
     }
 
